@@ -1,9 +1,9 @@
+# Carpetas que genera IntelliJ y Maven: no se suben
 target/
-*.jtl
-reporte-html/
-resultados-junit.xml
-app.log
-clientes.json
-CLAUDE.md
 .idea/
+out/
 *.iml
+# Archivo de datos de la aplicacion
+clientes.json
+# Notas internas de trabajo
+CLAUDE.md

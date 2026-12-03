@@ -1,0 +1,176 @@
+/* ===== Colores y medidas que se usan en toda la pagina ===== */
+:root {
+  --azul-oscuro: #0f172a;   /* fondo de la barra superior */
+  --azul: #1d6fe0;          /* color principal */
+  --azul-claro: #4da3ff;    /* "Ya" del logo */
+  --fondo: #f1f5fb;         /* fondo de la pagina */
+  --texto: #0f2a4a;         /* titulos */
+  --gris: #64748b;          /* textos secundarios */
+  --borde: #cbd5e1;
+  --exito: #15803d;
+  --advertencia: #b45309;
+  --error: #b91c1c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* ===== Barra superior ===== */
+.cabecera {
+  background: var(--azul-oscuro);
+  border-bottom: 5px solid var(--azul);
+  padding: 14px 40px 16px;
+}
+.cabecera__contenido { max-width: 1200px; margin: 0 auto; }
+.marca {
+  display: inline-block;
+  font-size: 30px;
+  font-weight: 800;
+  color: #fff;
+  text-decoration: none;
+}
+.marca span { color: var(--azul-claro); }
+.menu { display: flex; gap: 24px; margin-top: 6px; }
+.menu a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  padding-bottom: 4px;
+  border-bottom: 3px solid transparent;
+}
+.menu a:hover { color: var(--azul-claro); }
+.menu a.activo { border-bottom-color: var(--azul-claro); }
+
+/* ===== Estructura: columna lateral + contenido ===== */
+.contenedor {
+  max-width: 1200px;
+  margin: 32px auto;
+  padding: 0 40px;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+/* ===== Columna lateral ===== */
+.panel {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(15, 42, 74, .07);
+}
+.panel h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); }
+.panel__numero { margin: 0; font-size: 38px; font-weight: 800; color: var(--azul); }
+.panel__texto { margin: 4px 0 0; color: var(--gris); font-size: 14px; }
+.guia { margin: 0; padding-left: 18px; color: var(--gris); font-size: 14px; line-height: 1.6; }
+
+.barra { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+.barra__relleno { height: 100%; width: 0; background: var(--azul); border-radius: 999px; transition: width .3s ease; }
+.barra__relleno.completo { background: var(--exito); }
+
+/* ===== Tarjeta blanca principal ===== */
+.tarjeta {
+  background: #fff;
+  border-radius: 18px;
+  padding: 32px 34px 36px;
+  box-shadow: 0 4px 18px rgba(15, 42, 74, .08);
+}
+.tarjeta h1 { margin: 0 0 12px; font-size: 36px; font-weight: 800; color: var(--texto); }
+.tarjeta h2 { margin: 30px 0 10px; font-size: 20px; }
+.subtitulo { margin: 0 0 22px; color: var(--gris); font-size: 17px; }
+.nota { margin: 18px 0 0; color: var(--gris); font-size: 13px; }
+.vacio { color: var(--gris); background: #f8fafc; border: 1px dashed var(--borde); border-radius: 10px; padding: 18px; }
+
+/* ===== Botones ===== */
+.boton {
+  display: inline-block;
+  background: var(--azul);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, transform .1s;
+}
+.boton:hover { background: #1558b8; }
+.boton:active { transform: scale(.98); }
+.boton:disabled { background: #94a3b8; cursor: wait; }
+.boton--gris { background: #e2e8f0; color: var(--texto); }
+.boton--gris:hover { background: #cbd5e1; }
+
+/* ===== Formulario ===== */
+.rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+.campo--completo { grid-column: 1 / -1; }
+.campo label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.campo label b { color: var(--error); }
+.campo input, .campo select {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 15px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--texto);
+  transition: border-color .15s, box-shadow .15s;
+}
+.campo input:focus, .campo select:focus {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgba(29, 111, 224, .18);
+}
+.campo.invalido input, .campo.invalido select { border-color: var(--error); background: #fef2f2; }
+.campo.valido input, .campo.valido select { border-color: var(--exito); }
+.ayuda { display: block; margin-top: 5px; color: var(--gris); font-size: 12px; }
+.error { display: block; margin-top: 5px; color: var(--error); font-size: 13px; font-weight: 600; min-height: 0; }
+.acciones { display: flex; gap: 12px; margin-top: 28px; }
+
+/* ===== Mensajes de exito, advertencia y error ===== */
+.mensaje { border-radius: 12px; padding: 14px 18px; margin-bottom: 22px; font-weight: 600; border-left: 6px solid; }
+.mensaje--exito { background: #f0fdf4; color: var(--exito); border-color: var(--exito); }
+.mensaje--advertencia { background: #fffbeb; color: var(--advertencia); border-color: var(--advertencia); }
+.mensaje--error { background: #fef2f2; color: var(--error); border-color: var(--error); }
+.mensaje ul { margin: 6px 0 0; padding-left: 20px; font-weight: 500; }
+
+/* ===== Tabla de clientes ===== */
+.tabla-contenedor { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla th { text-align: left; padding: 10px 12px; background: #f1f5f9; color: var(--gris); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.tabla td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+.tabla tr.nuevo td { animation: resaltar 2s ease; }
+@keyframes resaltar { from { background: #dbeafe; } to { background: transparent; } }
+
+/* ===== Aviso flotante ===== */
+.aviso {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  background: var(--azul-oscuro);
+  color: #fff;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  max-width: 340px;
+}
+.aviso--exito { background: var(--exito); }
+
+[hidden] { display: none !important; }
+
+/* ===== Pantallas pequenas (celular) ===== */
+@media (max-width: 860px) {
+  .contenedor { grid-template-columns: 1fr; padding: 0 16px; }
+  .cabecera { padding: 12px 18px 14px; }
+  .rejilla { grid-template-columns: 1fr; }
+  .tarjeta { padding: 24px 20px; }
+  .tarjeta h1 { font-size: 28px; }
+}
