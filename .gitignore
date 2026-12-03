@@ -7,3 +7,5 @@ out/
 clientes.json
 # Notas internas de trabajo
 CLAUDE.md
+/.vscode/
+/AGENTS.md

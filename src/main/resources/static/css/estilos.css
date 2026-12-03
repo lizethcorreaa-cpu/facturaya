@@ -123,6 +123,12 @@ body {
   color: var(--texto);
   transition: border-color .15s, box-shadow .15s;
 }
+.campo input:disabled, .campo select:disabled {
+  background: #f1f5f9;
+  color: #475569;
+  opacity: 1;
+}
+
 .campo input:focus, .campo select:focus {
   outline: none;
   border-color: var(--azul);

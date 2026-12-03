@@ -24,13 +24,15 @@ const CAMPOS = [
 
   { id: 'telefono', revisar: v =>
       v === '' ? 'El teléfono es obligatorio'
-      : !/^[0-9]{7,10}$/.test(v) ? 'El teléfono debe tener entre 7 y 10 dígitos' : '' },
+      : !/^[0-9]{7,10}$/.test(v) ? 'El teléfono solo admite números y debe tener entre 7 y 10 dígitos' : '' },
 
   { id: 'direccion', revisar: v =>
-      v === '' ? 'La dirección es obligatoria' : '' },
+      v === '' ? 'La dirección es obligatoria'
+      : v.length < 5 || v.length > 120 ? 'La dirección debe tener entre 5 y 120 caracteres' : '' },
 
   { id: 'ciudad', revisar: v =>
-      v === '' ? 'La ciudad es obligatoria' : '' }
+      v === '' ? 'La ciudad es obligatoria'
+      : v.length < 2 || v.length > 80 ? 'La ciudad debe tener entre 2 y 80 caracteres' : '' }
 ];
 
 // Ayuda que cambia segun el tipo de identificacion elegido
@@ -42,8 +44,8 @@ const AYUDA_NUMERO = {
   '': 'De 5 a 20 caracteres: letras, números o guion.'
 };
 
-// Clientes registrados mientras la pagina esta abierta
-const registradosEnSesion = [];
+let clienteEnEdicion = null;
+let guardando = false;
 
 // Atajo para buscar un elemento por su id
 const el = id => document.getElementById(id);
@@ -52,7 +54,24 @@ const el = id => document.getElementById(id);
 /* ---------- 1. Cambiar entre "Clientes" y "Registrar cliente" ---------- */
 
 function mostrarVista() {
-  const vista = location.hash === '#registrar' ? 'registrar' : 'clientes';
+  if (location.hash === '#editar' && clienteEnEdicion === null) {
+    history.replaceState(null, '', '#clientes');
+  }
+  const editando = location.hash === '#editar' && clienteEnEdicion !== null;
+  const vista = editando || location.hash === '#registrar' ? 'registrar' : 'clientes';
+  if (!editando && clienteEnEdicion !== null) {
+    clienteEnEdicion = null;
+    limpiarFormulario();
+    ocultarMensaje();
+  }
+  el('tipoIdentificacion').disabled = editando;
+  el('numeroIdentificacion').disabled = editando;
+  el('titulo-formulario').textContent = editando ? 'Editar cliente' : 'Registrar cliente';
+  el('subtitulo-formulario').textContent = editando
+    ? 'El tipo y número de identificación se conservan.'
+    : 'Escribe los datos personales y fiscales del cliente.';
+  el('boton-limpiar').textContent = editando ? 'Cancelar' : 'Limpiar';
+  if (!guardando) el('boton-guardar').textContent = editando ? 'Guardar cambios' : 'Guardar cliente';
 
   el('vista-clientes').hidden = vista !== 'clientes';
   el('vista-registrar').hidden = vista !== 'registrar';
@@ -60,10 +79,11 @@ function mostrarVista() {
 
   // Subraya la opcion del menu donde estamos
   document.querySelectorAll('.menu a').forEach(enlace => {
-    enlace.classList.toggle('activo', enlace.dataset.vista === vista);
+    enlace.classList.toggle('activo', enlace.dataset.vista === (editando ? 'clientes' : vista));
   });
 
-  if (vista === 'registrar') el('tipoIdentificacion').focus();
+  if (vista === 'registrar') el(editando ? 'nombre' : 'tipoIdentificacion').focus();
+  else cargarClientes();
 }
 
 
@@ -84,6 +104,7 @@ function ponerError(id, mensaje) {
 
 // Revisa un solo campo. Devuelve true si esta bien.
 function revisarCampo(campo) {
+  if (el(campo.id).disabled) return true;
   const mensaje = campo.revisar(valorDe(campo.id));
   ponerError(campo.id, mensaje);
   return mensaje === '';
@@ -149,8 +170,6 @@ function mostrarAviso(texto) {
 /* ---------- 4. Lista "registrados en esta sesion" ---------- */
 
 function agregarALista(cliente) {
-  registradosEnSesion.push(cliente);
-
   const fila = document.createElement('tr');
   fila.className = 'nuevo';
   [cliente.tipoIdentificacion + ' ' + cliente.numeroIdentificacion,
@@ -159,11 +178,46 @@ function agregarALista(cliente) {
     celda.textContent = texto;        // textContent evita que se cuele codigo HTML
     fila.appendChild(celda);
   });
-  el('tabla-clientes').prepend(fila);   // el mas reciente queda arriba
+  const acciones = document.createElement('td');
+  const editar = document.createElement('button');
+  editar.type = 'button';
+  editar.className = 'boton boton--gris';
+  editar.textContent = 'Editar';
+  editar.setAttribute('aria-label', 'Editar a ' + cliente.nombre);
+  editar.addEventListener('click', () => {
+    if (guardando) return;
+    clienteEnEdicion = cliente.id;
+    limpiarFormulario();
+    ocultarMensaje();
+    CAMPOS.forEach(({ id }) => { el(id).value = cliente[id]; });
+    el('ayuda-numeroIdentificacion').textContent = 'Este dato se conserva.';
+    actualizarAvance();
+    // Actualiza la vista aun si el navegador ya estaba en el mismo fragmento.
+    history.pushState(null, '', '#editar');
+    mostrarVista();
+  });
+  acciones.appendChild(editar);
+  fila.appendChild(acciones);
+  el('tabla-clientes').prepend(fila);
+}
 
+async function cargarClientes() {
+  const estado = el('mensaje-lista');
   el('mensaje-vacio').hidden = true;
-  el('tabla-contenedor').hidden = false;
-  el('contador').textContent = registradosEnSesion.length;
+  try {
+    const respuesta = await fetch('/api/clientes', { cache: 'no-store' });
+    if (!respuesta.ok) throw new Error('No se pudo cargar el listado');
+    const clientes = await respuesta.json();
+    el('tabla-clientes').replaceChildren();
+    clientes.forEach(agregarALista);
+    el('mensaje-vacio').hidden = clientes.length > 0;
+    el('tabla-contenedor').hidden = clientes.length === 0;
+    el('contador').textContent = clientes.length;
+    estado.hidden = true;
+  } catch {
+    estado.textContent = 'No se pudo cargar el listado. Vuelve a la vista Clientes para reintentar.';
+    estado.hidden = false;
+  }
 }
 
 
@@ -181,6 +235,7 @@ function limpiarFormulario() {
 
 async function enviarFormulario(evento) {
   evento.preventDefault();        // evita que la pagina se recargue
+  if (guardando) return;
   ocultarMensaje();
 
   // Primero revisamos en la pagina; si hay errores, no molestamos al servidor
@@ -193,20 +248,27 @@ async function enviarFormulario(evento) {
   CAMPOS.forEach(campo => { datos[campo.id] = valorDe(campo.id); });
 
   const boton = el('boton-guardar');
+  const id = clienteEnEdicion;
+  const editando = id !== null;
+  guardando = true;
   boton.disabled = true;                // evita guardar dos veces por un doble clic
+  el('boton-limpiar').disabled = true;
   boton.textContent = 'Guardando…';
 
   try {
-    const respuesta = await fetch('/api/clientes', {
-      method: 'POST',
+    const respuesta = await fetch(editando ? '/api/clientes/' + id : '/api/clientes', {
+      method: editando ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos)
     });
     const resultado = await respuesta.json();
 
-    if (respuesta.status === 201) {
+    if (editando && respuesta.ok) {
+      mostrarAviso('✔ ' + resultado.mensaje);
+      location.hash = '#clientes';
+    } else if (respuesta.status === 201) {
       // Todo salio bien: confirmar, limpiar y agregar a la lista
-      agregarALista(resultado.cliente);
+      cargarClientes();
       limpiarFormulario();
       mostrarMensaje('exito', resultado.mensaje + ': ' + resultado.cliente.nombre);
       mostrarAviso('✔ ' + resultado.mensaje);
@@ -220,10 +282,10 @@ async function enviarFormulario(evento) {
       // El servidor encontro errores: los marcamos campo por campo
       const campos = resultado.campos || {};
       Object.keys(campos).forEach(id => { if (el(id)) ponerError(id, campos[id]); });
-      mostrarMensaje('error', 'Corrige lo siguiente para poder registrar:', resultado.errores);
+      mostrarMensaje('error', 'Corrige los siguientes datos:', resultado.errores);
 
     } else {
-      mostrarMensaje('error', 'No se pudo registrar el cliente. Intenta de nuevo.');
+      mostrarMensaje('error', resultado.mensaje || 'No se pudo guardar el cliente. Intenta de nuevo.');
     }
 
   } catch (problema) {
@@ -231,8 +293,10 @@ async function enviarFormulario(evento) {
     mostrarMensaje('error', 'No hay conexión con el servidor. Revisa que la aplicación esté encendida.');
 
   } finally {
+    guardando = false;
     boton.disabled = false;
-    boton.textContent = 'Guardar cliente';
+    el('boton-limpiar').disabled = false;
+    boton.textContent = clienteEnEdicion !== null ? 'Guardar cambios' : 'Guardar cliente';
     actualizarAvance();
   }
 }
@@ -248,9 +312,14 @@ function iniciar() {
     entrada.addEventListener('blur', () => revisarCampo(campo));
 
     entrada.addEventListener('input', () => {
-      // El telefono solo acepta numeros: quitamos cualquier otra cosa que se escriba
       if (campo.id === 'telefono') {
-        entrada.value = entrada.value.replace(/[^0-9]/g, '');
+        const soloDigitos = entrada.value.replace(/[^0-9]/g, '');
+        if (soloDigitos !== entrada.value) {
+          entrada.value = soloDigitos;
+          ponerError(campo.id, 'El teléfono solo admite números y debe tener entre 7 y 10 dígitos');
+          actualizarAvance();
+          return;
+        }
       }
       // Si el campo tenia un error, lo volvemos a revisar para quitarlo en cuanto este bien
       if (entrada.closest('.campo').classList.contains('invalido')) revisarCampo(campo);
@@ -266,7 +335,13 @@ function iniciar() {
   });
 
   el('formulario').addEventListener('submit', enviarFormulario);
-  el('boton-limpiar').addEventListener('click', () => { limpiarFormulario(); ocultarMensaje(); });
+  el('boton-limpiar').addEventListener('click', () => {
+    if (clienteEnEdicion !== null) location.hash = '#clientes';
+    else {
+      limpiarFormulario();
+      ocultarMensaje();
+    }
+  });
 
   window.addEventListener('hashchange', mostrarVista);
   mostrarVista();

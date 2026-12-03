@@ -59,14 +59,20 @@ public class ClienteValidador {
         if (telefono.isEmpty()) {
             errores.put("telefono", "El teléfono es obligatorio");
         } else if (!TELEFONO.matcher(telefono).matches()) {
-            errores.put("telefono", "El teléfono debe tener entre 7 y 10 dígitos");
+            errores.put("telefono", "El teléfono solo admite números y debe tener entre 7 y 10 dígitos");
         }
 
-        if (limpio(d.direccion()).isEmpty()) {
+        String direccion = limpio(d.direccion());
+        if (direccion.isEmpty()) {
             errores.put("direccion", "La dirección es obligatoria");
+        } else if (direccion.length() < 5 || direccion.length() > 120) {
+            errores.put("direccion", "La dirección debe tener entre 5 y 120 caracteres");
         }
-        if (limpio(d.ciudad()).isEmpty()) {
+        String ciudad = limpio(d.ciudad());
+        if (ciudad.isEmpty()) {
             errores.put("ciudad", "La ciudad es obligatoria");
+        } else if (ciudad.length() < 2 || ciudad.length() > 80) {
+            errores.put("ciudad", "La ciudad debe tener entre 2 y 80 caracteres");
         }
         return errores;
     }
