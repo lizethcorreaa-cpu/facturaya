@@ -66,6 +66,6 @@ El despliegue usa el artefacto verificado, actualiza el servicio existente y com
 ### Activar el despliegue
 
 1. En la instancia, instalar [el script de despliegue](scripts/deploy-facturaya.sh) con `sudo install -o root -g root -m 0755 scripts/deploy-facturaya.sh /usr/local/sbin/deploy-facturaya`, desde una copia actualizada del repositorio. El servicio existente debe llamarse `facturaya.service` y usar `/opt/facturaya/facturaya.jar`.
-2. Configurar un usuario SSH dedicado con permiso sudo sin contraseña únicamente para ejecutar `/usr/local/sbin/deploy-facturaya` sin argumentos. Verificar que el runner tenga una ruta SSH autorizada. Actualmente Lightsail solo admite SSH desde su consola, así que el runner de GitHub aún no puede conectarse.
-3. En GitHub, agregar las variables `LIGHTSAIL_HOST` y `LIGHTSAIL_USER`, y los secretos `LIGHTSAIL_SSH_KEY` y `LIGHTSAIL_KNOWN_HOSTS`. Guardar en este último la clave pública del servidor, verificada desde la consola de Lightsail.
+2. Configurar un usuario SSH dedicado con permiso sudo sin contraseña únicamente para ejecutar `/usr/local/sbin/deploy-facturaya` sin argumentos.
+3. En GitHub, agregar las variables `LIGHTSAIL_HOST`, `LIGHTSAIL_USER` y `LIGHTSAIL_DEPLOY_ROLE_ARN`, y los secretos `LIGHTSAIL_SSH_KEY` y `LIGHTSAIL_KNOWN_HOSTS`. Guardar en este último la clave pública del servidor, verificada desde la consola de Lightsail. El rol OIDC debe confiar únicamente en `main` de este repositorio y permitir abrir y cerrar puertos solo en `facturaya-demo`. El workflow autoriza temporalmente la IPv4 del runner y la retira al finalizar.
 4. Configurar `LIGHTSAIL_DEPLOY_ENABLED=true` y ejecutar el workflow manualmente desde `main` para verificar el primer despliegue automático.
