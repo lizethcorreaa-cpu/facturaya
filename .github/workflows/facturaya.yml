@@ -63,6 +63,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.LIGHTSAIL_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     concurrency:
       group: facturaya-lightsail
       cancel-in-progress: false
@@ -70,6 +73,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: facturaya-jar
+      - name: Obtener credenciales temporales de AWS
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.LIGHTSAIL_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-duration-seconds: 900
+          allowed-account-ids: '394070775153'
+      - name: Autorizar SSH temporalmente para este runner
+        id: ssh_access
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_ip=$(curl -4 -fsS --max-time 10 https://checkip.amazonaws.com)
+          runner_cidr=$(python3 -c 'import ipaddress,sys; print(str(ipaddress.IPv4Address(sys.argv[1])) + "/32")' "$runner_ip")
+          echo "cidr=$runner_cidr" >> "$GITHUB_OUTPUT"
+          aws lightsail open-instance-public-ports --instance-name facturaya-demo \
+            --port-info "fromPort=22,toPort=22,protocol=tcp,cidrs=$runner_cidr"
       - name: Actualizar Lightsail y comprobar el servicio
         shell: bash
         env:
@@ -90,3 +110,10 @@ jobs:
             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
             -i "$ssh_dir/key" -- "$DEPLOY_USER@$DEPLOY_HOST" \
             'sudo -n /usr/local/sbin/deploy-facturaya' < facturaya.jar
+      - name: Retirar acceso SSH del runner
+        if: always() && steps.ssh_access.outputs.cidr != ''
+        env:
+          RUNNER_CIDR: ${{ steps.ssh_access.outputs.cidr }}
+        run: |
+          aws lightsail close-instance-public-ports --instance-name facturaya-demo \
+            --port-info "fromPort=22,toPort=22,protocol=tcp,cidrs=$RUNNER_CIDR"
