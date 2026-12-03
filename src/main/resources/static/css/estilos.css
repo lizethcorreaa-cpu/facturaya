@@ -170,6 +170,15 @@ body {
 }
 .aviso--exito { background: var(--exito); }
 
+.pie-pagina {
+  padding: 12px 16px 24px;
+  color: var(--gris);
+  text-align: center;
+  font-size: 14px;
+}
+
+.pie-pagina p { margin: 4px 0; }
+
 [hidden] { display: none !important; }
 
 /* ===== Pantallas pequenas (celular) ===== */
