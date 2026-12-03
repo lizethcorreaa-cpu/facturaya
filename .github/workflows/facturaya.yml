@@ -1,0 +1,92 @@
+name: FacturaYa CI y despliegue
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Compilar
+        run: mvn -B package
+      - name: Ejecutar JMeter contra una instancia de prueba
+        shell: bash
+        run: |
+          set -euo pipefail
+          jmeter_url=https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz
+          curl -fsS --retry 3 "$jmeter_url" -o "$RUNNER_TEMP/jmeter.tgz"
+          tar -xzf "$RUNNER_TEMP/jmeter.tgz" -C "$RUNNER_TEMP"
+          java -jar target/facturaya.jar --server.address=127.0.0.1 --server.port=8082 \
+            --app.archivo-datos="$RUNNER_TEMP/clientes.json" >target/facturaya-ci.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8082/api/salud
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" -n -t jmeter/HU02-editar.jmx \
+            -l target/hu02-ci.jtl -j target/jmeter-ci.log
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+
+          with Path("target/hu02-ci.jtl").open(newline="", encoding="utf-8") as report:
+              results = list(csv.DictReader(report))
+          failures = [row["label"] for row in results if row["success"] != "true"]
+          if len(results) != 7 or failures:
+              raise SystemExit(f"JMeter: {len(results)} de 7 casos ejecutados; errores: {failures}")
+          print("JMeter: 7 de 7 casos aprobados.")
+          PY
+      - name: Publicar el JAR verificado
+        uses: actions/upload-artifact@v4
+        with:
+          name: facturaya-jar
+          path: target/facturaya.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  desplegar:
+    needs: verificar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.LIGHTSAIL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: facturaya-lightsail
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: facturaya-jar
+      - name: Actualizar Lightsail y comprobar el servicio
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.LIGHTSAIL_HOST }}
+          DEPLOY_USER: ${{ vars.LIGHTSAIL_USER }}
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Falta LIGHTSAIL_HOST}" "${DEPLOY_USER:?Falta LIGHTSAIL_USER}"
+          : "${SSH_KEY:?Falta LIGHTSAIL_SSH_KEY}" "${SSH_KNOWN_HOSTS:?Falta LIGHTSAIL_KNOWN_HOSTS}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -i "$ssh_dir/key" -- "$DEPLOY_USER@$DEPLOY_HOST" \
+            'sudo -n /usr/local/sbin/deploy-facturaya' < facturaya.jar
