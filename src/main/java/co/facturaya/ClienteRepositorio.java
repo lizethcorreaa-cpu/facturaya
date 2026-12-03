@@ -7,6 +7,9 @@ import org.springframework.stereotype.Repository;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,6 +55,26 @@ public class ClienteRepositorio {
     /** Devuelve una copia de la lista de clientes (la usaran las demas historias). */
     public synchronized List<Cliente> todos() {
         return new ArrayList<>(clientes);
+    }
+
+    public synchronized Cliente buscar(int id) {
+        return clientes.stream().filter(c -> c.getId() == id).findFirst().orElse(null);
+    }
+
+    public synchronized void actualizar(Cliente cliente) throws IOException {
+        int indice = clientes.indexOf(buscar(cliente.getId()));
+        List<Cliente> actualizados = new ArrayList<>(clientes);
+        actualizados.set(indice, cliente);
+        Path destino = archivo.toPath().toAbsolutePath();
+        Files.createDirectories(destino.getParent());
+        Path temporal = Files.createTempFile(destino.getParent(), "clientes-", ".tmp");
+        try {
+            json.writerWithDefaultPrettyPrinter().writeValue(temporal.toFile(), actualizados);
+            Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            clientes.set(indice, cliente);
+        } finally {
+            Files.deleteIfExists(temporal);
+        }
     }
 
     /**

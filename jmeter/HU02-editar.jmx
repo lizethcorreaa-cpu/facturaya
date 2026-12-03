@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+  <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="HU02 Modificar datos del cliente">
+    <elementProp name="TestPlan.user_defined_variables" elementType="Arguments">
+      <collectionProp name="Arguments.arguments">
+        <elementProp name="NUMID" elementType="Argument">
+          <stringProp name="Argument.name">NUMID</stringProp>
+          <stringProp name="Argument.value">2${__time(,)}</stringProp>
+          <stringProp name="Argument.metadata">=</stringProp>
+        </elementProp>
+      </collectionProp>
+    </elementProp>
+  </TestPlan>
+  <hashTree>
+    <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="Servidor local">
+      <stringProp name="HTTPSampler.domain">${__P(host,127.0.0.1)}</stringProp>
+      <stringProp name="HTTPSampler.port">${__P(port,8082)}</stringProp>
+      <stringProp name="HTTPSampler.protocol">http</stringProp>
+    </ConfigTestElement>
+    <hashTree/>
+    <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON">
+      <collectionProp name="HeaderManager.headers">
+        <elementProp name="" elementType="Header">
+          <stringProp name="Header.name">Content-Type</stringProp>
+          <stringProp name="Header.value">application/json</stringProp>
+        </elementProp>
+      </collectionProp>
+    </HeaderManager>
+    <hashTree/>
+    <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Flujo funcional HU02">
+      <stringProp name="ThreadGroup.on_sample_error">stopthread</stringProp>
+      <stringProp name="ThreadGroup.num_threads">1</stringProp>
+      <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+      <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+        <stringProp name="LoopController.loops">1</stringProp>
+        <boolProp name="LoopController.continue_forever">false</boolProp>
+      </elementProp>
+    </ThreadGroup>
+    <hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Registrar cliente de prueba">
+        <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+        <stringProp name="HTTPSampler.method">POST</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="" elementType="HTTPArgument">
+              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+              <stringProp name="Argument.value">{"tipoIdentificacion":"NIT","numeroIdentificacion":"${NUMID}","nombre":"Cliente HU02 SAS","correo":"contacto@example.com","telefono":"3001234567","direccion":"Calle 10 # 20-30","ciudad":"Manizales"}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 201 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '201'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+assert body.cliente.id != null
+vars.put('CLIENTE_ID', body.cliente.id.toString())
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Consultar datos actuales">
+        <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+        <stringProp name="HTTPSampler.method">GET</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments"></collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 200 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '200'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+def cliente = body.find { it.id.toString() == vars.get('CLIENTE_ID') }
+assert cliente?.ciudad == 'Manizales'
+assert cliente.correo == 'contacto@example.com'
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Validar campos obligatorios">
+        <stringProp name="HTTPSampler.path">/api/clientes/${CLIENTE_ID}</stringProp>
+        <stringProp name="HTTPSampler.method">PUT</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="" elementType="HTTPArgument">
+              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+              <stringProp name="Argument.value">{"tipoIdentificacion":"NIT","numeroIdentificacion":"${NUMID}","nombre":" ","correo":"","telefono":"","direccion":"","ciudad":""}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 400 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '400'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+assert body.campos.keySet().containsAll(['nombre','correo','telefono','direccion','ciudad'])
+assert !body.mensaje
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Validar formatos y longitudes">
+        <stringProp name="HTTPSampler.path">/api/clientes/${CLIENTE_ID}</stringProp>
+        <stringProp name="HTTPSampler.method">PUT</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="" elementType="HTTPArgument">
+              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+              <stringProp name="Argument.value">{"tipoIdentificacion":"NIT","numeroIdentificacion":"${NUMID}","nombre":"Cliente HU02 SAS","correo":"ventas@empresa","telefono":"ABC123","direccion":"C 1","ciudad":"X"}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 400 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '400'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+assert body.campos.keySet().containsAll(['correo','telefono','direccion','ciudad'])
+assert !body.mensaje
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Rechazar cambios de identificación">
+        <stringProp name="HTTPSampler.path">/api/clientes/${CLIENTE_ID}</stringProp>
+        <stringProp name="HTTPSampler.method">PUT</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="" elementType="HTTPArgument">
+              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+              <stringProp name="Argument.value">{"tipoIdentificacion":"CC","numeroIdentificacion":"9999999999","nombre":"Cliente HU02 SAS","correo":"contacto@example.com","telefono":"3001234567","direccion":"Calle 10 # 20-30","ciudad":"Manizales"}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 400 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '400'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+assert body.campos.keySet().containsAll(['tipoIdentificacion','numeroIdentificacion'])
+assert !body.mensaje
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Guardar y confirmar edición">
+        <stringProp name="HTTPSampler.path">/api/clientes/${CLIENTE_ID}</stringProp>
+        <stringProp name="HTTPSampler.method">PUT</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="" elementType="HTTPArgument">
+              <boolProp name="HTTPArgument.always_encode">false</boolProp>
+              <stringProp name="Argument.value">{"tipoIdentificacion":"NIT","numeroIdentificacion":"${NUMID}","nombre":"Cliente HU02 SAS","correo":"ventas@example.com","telefono":"3001234567","direccion":"Calle 10 # 20-30","ciudad":"Pereira"}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 200 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '200'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+assert body.mensaje == 'Datos del cliente actualizados correctamente'
+assert body.cliente.ciudad == 'Pereira'
+assert body.cliente.correo == 'ventas@example.com'
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+      <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Consultar datos guardados">
+        <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+        <stringProp name="HTTPSampler.method">GET</stringProp>
+        <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+        <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+          <collectionProp name="Arguments.arguments"></collectionProp>
+        </elementProp>
+      </HTTPSamplerProxy>
+      <hashTree>
+        <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Comprobar HTTP 200 y contenido">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="script">assert prev.responseCode == '200'
+def body = new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+def cliente = body.find { it.id.toString() == vars.get('CLIENTE_ID') }
+assert cliente?.ciudad == 'Pereira'
+assert cliente.correo == 'ventas@example.com'
+assert cliente.tipoIdentificacion == 'NIT'
+assert cliente.numeroIdentificacion == vars.get('NUMID')
+prev.setSuccessful(true)</stringProp>
+        </JSR223Assertion>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</hashTree>
+</jmeterTestPlan>
