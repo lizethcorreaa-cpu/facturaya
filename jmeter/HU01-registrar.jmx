@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+<TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="HU01 Registrar clientes (FACT-5)" enabled="true">
+ <boolProp name="TestPlan.functional_mode">false</boolProp>
+ <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+ <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Variables" enabled="true">
+  <collectionProp name="Arguments.arguments"><elementProp name="HOST" elementType="Argument"><stringProp name="Argument.name">HOST</stringProp><stringProp name="Argument.value">${__P(host,localhost)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="PORT" elementType="Argument"><stringProp name="Argument.name">PORT</stringProp><stringProp name="Argument.value">${__P(port,8080)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="PROTOCOL" elementType="Argument"><stringProp name="Argument.name">PROTOCOL</stringProp><stringProp name="Argument.value">${__P(protocol,http)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="NUMID" elementType="Argument"><stringProp name="Argument.name">NUMID</stringProp><stringProp name="Argument.value">1${__time(,)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp>
+ </elementProp>
+</TestPlan>
+<hashTree>
+<ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="Valores por defecto HTTP" enabled="true">
+ <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true"><collectionProp name="Arguments.arguments"/></elementProp>
+ <stringProp name="HTTPSampler.domain">${HOST}</stringProp>
+ <stringProp name="HTTPSampler.port">${PORT}</stringProp>
+ <stringProp name="HTTPSampler.protocol">${PROTOCOL}</stringProp>
+</ConfigTestElement><hashTree/>
+<HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Cabeceras" enabled="true">
+ <collectionProp name="HeaderManager.headers"><elementProp name="" elementType="Header"><stringProp name="Header.name">Content-Type</stringProp><stringProp name="Header.value">application/json</stringProp></elementProp></collectionProp>
+</HeaderManager><hashTree/>
+<ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="HU01 Registrar clientes (FACT-5)" enabled="true">
+ <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+ <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" enabled="true">
+  <boolProp name="LoopController.continue_forever">false</boolProp><stringProp name="LoopController.loops">1</stringProp></elementProp>
+ <stringProp name="ThreadGroup.num_threads">1</stringProp>
+ <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+</ThreadGroup>
+<hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HU01-01 Registrar cliente correcto (201)" enabled="true">
+ <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+ <collectionProp name="Arguments.arguments"><elementProp name="" elementType="HTTPArgument">
+  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+  <stringProp name="Argument.value">{&quot;tipoIdentificacion&quot;:&quot;NIT&quot;,&quot;numeroIdentificacion&quot;:&quot;${NUMID}&quot;,&quot;nombre&quot;:&quot;Cliente HU01 SAS&quot;,&quot;correo&quot;:&quot;contacto@prueba.com&quot;,&quot;telefono&quot;:&quot;3001234567&quot;,&quot;direccion&quot;:&quot;Calle 1 # 2-3&quot;,&quot;ciudad&quot;:&quot;Cali&quot;}</stringProp>
+  <stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp>
+ <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+ <stringProp name="HTTPSampler.method">POST</stringProp>
+ <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+ <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+ <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+</HTTPSamplerProxy>
+<hashTree><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Codigo 201" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">201</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">8</intProp>
+</ResponseAssertion><hashTree/><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Mensaje de confirmacion" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">Cliente registrado correctamente</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">16</intProp>
+</ResponseAssertion><hashTree/></hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HU01-02 Registrar con campos vacios (400)" enabled="true">
+ <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+ <collectionProp name="Arguments.arguments"><elementProp name="" elementType="HTTPArgument">
+  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+  <stringProp name="Argument.value">{&quot;tipoIdentificacion&quot;:&quot;&quot;,&quot;numeroIdentificacion&quot;:&quot;&quot;,&quot;nombre&quot;:&quot;&quot;,&quot;correo&quot;:&quot;&quot;,&quot;telefono&quot;:&quot;&quot;,&quot;direccion&quot;:&quot;&quot;,&quot;ciudad&quot;:&quot;&quot;}</stringProp>
+  <stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp>
+ <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+ <stringProp name="HTTPSampler.method">POST</stringProp>
+ <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+ <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+ <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+</HTTPSamplerProxy>
+<hashTree><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Codigo 400" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">400</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">8</intProp>
+</ResponseAssertion><hashTree/><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Indica campos obligatorios" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">es obligatorio</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">16</intProp>
+</ResponseAssertion><hashTree/></hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HU01-03 Registrar cliente duplicado (409)" enabled="true">
+ <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+ <collectionProp name="Arguments.arguments"><elementProp name="" elementType="HTTPArgument">
+  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+  <stringProp name="Argument.value">{&quot;tipoIdentificacion&quot;:&quot;NIT&quot;,&quot;numeroIdentificacion&quot;:&quot;${NUMID}&quot;,&quot;nombre&quot;:&quot;Cliente HU01 SAS&quot;,&quot;correo&quot;:&quot;contacto@prueba.com&quot;,&quot;telefono&quot;:&quot;3001234567&quot;,&quot;direccion&quot;:&quot;Calle 1 # 2-3&quot;,&quot;ciudad&quot;:&quot;Cali&quot;}</stringProp>
+  <stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp>
+ <stringProp name="HTTPSampler.path">/api/clientes</stringProp>
+ <stringProp name="HTTPSampler.method">POST</stringProp>
+ <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+ <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+ <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+</HTTPSamplerProxy>
+<hashTree><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Codigo 409" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">409</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">8</intProp>
+</ResponseAssertion><hashTree/><ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Mensaje de advertencia" enabled="true">
+  <collectionProp name="Asserion.test_strings"><stringProp name="1">Advertencia</stringProp></collectionProp>
+  <stringProp name="Assertion.custom_message"></stringProp>
+  <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+  <boolProp name="Assertion.assume_success">false</boolProp>
+  <intProp name="Assertion.test_type">16</intProp>
+</ResponseAssertion><hashTree/></hashTree></hashTree>
+</hashTree>
+</hashTree>
+</jmeterTestPlan>

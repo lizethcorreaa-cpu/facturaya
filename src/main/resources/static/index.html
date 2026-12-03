@@ -11,32 +11,136 @@
   <!-- ===== Barra superior con el nombre y el menu ===== -->
   <header class="cabecera">
     <div class="cabecera__contenido">
-      <a class="marca" href="/">Factura<span>Ya</span></a>
+      <a class="marca" href="#clientes">Factura<span>Ya</span></a>
       <nav class="menu">
-        <a href="/" class="activo">Clientes</a>
+        <a href="#clientes" data-vista="clientes">Clientes</a>
+        <a href="#registrar" data-vista="registrar">Registrar cliente</a>
       </nav>
     </div>
   </header>
 
   <main class="contenedor">
 
-    <!-- ===== Columna lateral ===== -->
+    <!-- ===== Columna lateral: resumen y avance ===== -->
     <aside class="lateral">
       <div class="panel">
         <h3>Resumen</h3>
-        <p class="panel__numero">0</p>
-        <p class="panel__texto">clientes registrados</p>
+        <p class="panel__numero" id="contador">0</p>
+        <p class="panel__texto">clientes registrados en esta sesión</p>
+      </div>
+
+      <div class="panel" id="panel-avance" hidden>
+        <h3>Avance del formulario</h3>
+        <div class="barra"><div class="barra__relleno" id="barra-avance"></div></div>
+        <p class="panel__texto"><span id="avance-texto">0 de 7</span> campos listos</p>
+      </div>
+
+      <div class="panel">
+        <h3>Guía rápida</h3>
+        <ul class="guia">
+          <li>Los campos con <b>*</b> son obligatorios.</li>
+          <li>El número de identificación no se puede repetir con el mismo tipo.</li>
+          <li>El teléfono lleva solo números (7 a 10).</li>
+        </ul>
       </div>
     </aside>
 
     <section class="principal">
-      <article class="tarjeta">
+
+      <!-- ===== Vista 1: Clientes ===== -->
+      <article class="tarjeta" id="vista-clientes">
         <h1>Gestión de clientes</h1>
         <p class="subtitulo">Registra y administra la información de tus clientes.</p>
-        <p class="vacio">Esta es la base del proyecto. Las historias HU01, HU02 y HU03 irán agregando aquí el registro, la modificación y la consulta de clientes.</p>
+
+        <a class="boton" href="#registrar">+ Registrar cliente</a>
+
+        <h2>Registrados en esta sesión</h2>
+        <p class="vacio" id="mensaje-vacio">Todavía no has registrado clientes. Pulsa «Registrar cliente» para empezar.</p>
+        <div class="tabla-contenedor" id="tabla-contenedor" hidden>
+          <table class="tabla">
+            <thead>
+              <tr><th>Identificación</th><th>Nombre o razón social</th><th>Correo</th><th>Ciudad</th></tr>
+            </thead>
+            <tbody id="tabla-clientes"></tbody>
+          </table>
+        </div>
+        <p class="nota">El listado completo y el buscador llegan con la historia HU03.</p>
       </article>
+
+      <!-- ===== Vista 2: Registrar cliente ===== -->
+      <article class="tarjeta" id="vista-registrar" hidden>
+        <h1>Registrar cliente</h1>
+        <p class="subtitulo">Escribe los datos personales y fiscales del cliente.</p>
+
+        <!-- Aqui aparecen los mensajes de exito, advertencia o error -->
+        <div class="mensaje" id="mensaje-formulario" role="alert" hidden></div>
+
+        <form id="formulario" novalidate>
+          <div class="rejilla">
+
+            <div class="campo">
+              <label for="tipoIdentificacion">Tipo de identificación <b>*</b></label>
+              <select id="tipoIdentificacion" name="tipoIdentificacion">
+                <option value="">Seleccione…</option>
+                <option value="CC">CC - Cédula de ciudadanía</option>
+                <option value="NIT">NIT</option>
+                <option value="CE">CE - Cédula de extranjería</option>
+                <option value="PASAPORTE">Pasaporte</option>
+              </select>
+              <small class="error" id="error-tipoIdentificacion"></small>
+            </div>
+
+            <div class="campo">
+              <label for="numeroIdentificacion">Número de identificación <b>*</b></label>
+              <input type="text" id="numeroIdentificacion" name="numeroIdentificacion" maxlength="20" autocomplete="off">
+              <small class="ayuda" id="ayuda-numeroIdentificacion">De 5 a 20 caracteres: letras, números o guion.</small>
+              <small class="error" id="error-numeroIdentificacion"></small>
+            </div>
+
+            <div class="campo campo--completo">
+              <label for="nombre">Nombre o razón social <b>*</b></label>
+              <input type="text" id="nombre" name="nombre" autocomplete="off">
+              <small class="error" id="error-nombre"></small>
+            </div>
+
+            <div class="campo">
+              <label for="correo">Correo electrónico <b>*</b></label>
+              <input type="email" id="correo" name="correo" placeholder="nombre@empresa.com" autocomplete="off">
+              <small class="error" id="error-correo"></small>
+            </div>
+
+            <div class="campo">
+              <label for="telefono">Teléfono <b>*</b></label>
+              <input type="text" id="telefono" name="telefono" inputmode="numeric" maxlength="10" placeholder="3001234567" autocomplete="off">
+              <small class="error" id="error-telefono"></small>
+            </div>
+
+            <div class="campo">
+              <label for="direccion">Dirección <b>*</b></label>
+              <input type="text" id="direccion" name="direccion" autocomplete="off">
+              <small class="error" id="error-direccion"></small>
+            </div>
+
+            <div class="campo">
+              <label for="ciudad">Ciudad <b>*</b></label>
+              <input type="text" id="ciudad" name="ciudad" autocomplete="off">
+              <small class="error" id="error-ciudad"></small>
+            </div>
+          </div>
+
+          <div class="acciones">
+            <button type="submit" class="boton" id="boton-guardar">Guardar cliente</button>
+            <button type="button" class="boton boton--gris" id="boton-limpiar">Limpiar</button>
+          </div>
+        </form>
+      </article>
+
     </section>
   </main>
 
+  <!-- Aviso flotante que aparece unos segundos -->
+  <div class="aviso" id="aviso" role="status" hidden></div>
+
+  <script src="js/app.js"></script>
 </body>
 </html>
