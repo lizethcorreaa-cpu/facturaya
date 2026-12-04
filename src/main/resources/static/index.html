@@ -55,6 +55,28 @@
         <a class="boton" href="#registrar">+ Registrar cliente</a>
 
         <h2>Clientes registrados</h2>
+
+<!-- HU03 - Busqueda de clientes -->
+<form id="formulario-busqueda" class="buscador-clientes">
+  <div class="campo">
+    <label for="buscar-cliente">Buscar cliente</label>
+    <input type="search"
+           id="buscar-cliente"
+           placeholder="Nombre o número de identificación"
+           autocomplete="off">
+  </div>
+
+  <button type="submit" class="boton">
+    Buscar
+  </button>
+
+  <button type="button"
+          class="boton boton--gris"
+          id="limpiar-busqueda">
+    Limpiar
+  </button>
+</form>
+
         <p id="mensaje-lista" role="status" hidden></p>
         <p class="vacio" id="mensaje-vacio">Todavía no has registrado clientes. Pulsa «Registrar cliente» para empezar.</p>
         <div class="tabla-contenedor" id="tabla-contenedor" hidden>
@@ -147,6 +169,27 @@
 
   <!-- Aviso flotante que aparece unos segundos -->
   <div class="aviso" id="aviso" role="status" hidden></div>
+
+<!-- HU03 - Detalle del cliente -->
+<dialog id="dialogo-cliente"
+        class="dialogo-cliente"
+        aria-labelledby="titulo-detalle">
+
+  <h2 id="titulo-detalle">Detalle del cliente</h2>
+
+  <p id="mensaje-detalle" role="status" hidden></p>
+
+  <dl id="datos-detalle" class="detalle-datos"></dl>
+
+  <div class="acciones">
+    <button type="button"
+            class="boton boton--gris"
+            id="cerrar-detalle">
+      Cerrar
+    </button>
+  </div>
+
+</dialog>
 
   <script src="js/app.js"></script>
 </body>

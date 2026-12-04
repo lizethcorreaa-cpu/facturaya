@@ -196,28 +196,97 @@ function agregarALista(cliente) {
     history.pushState(null, '', '#editar');
     mostrarVista();
   });
+
+// HU03 - Boton para consultar el detalle
+const ver = document.createElement('button');
+ver.type = 'button';
+ver.className = 'boton';
+ver.textContent = 'Ver';
+ver.setAttribute('aria-label', 'Ver detalle de ' + cliente.nombre);
+
+ver.addEventListener('click', () => {
+  consultarDetalle(cliente.id);
+});
+
+acciones.className = 'acciones-cliente';
+acciones.appendChild(ver);
+
   acciones.appendChild(editar);
   fila.appendChild(acciones);
   el('tabla-clientes').prepend(fila);
 }
 
+
+// HU03 - Listar y buscar clientes
+let versionConsulta = 0;
+
 async function cargarClientes() {
+  const version = ++versionConsulta;
   const estado = el('mensaje-lista');
+  const consulta = el('buscar-cliente').value.trim();
+
+  estado.hidden = true;
   el('mensaje-vacio').hidden = true;
+
   try {
-    const respuesta = await fetch('/api/clientes', { cache: 'no-store' });
-    if (!respuesta.ok) throw new Error('No se pudo cargar el listado');
-    const clientes = await respuesta.json();
+    // Obtener todos los clientes para mantener el contador real
+    const respuesta = await fetch('/api/clientes', {
+      cache: 'no-store'
+    });
+
+    if (!respuesta.ok) {
+      throw new Error('No se pudo cargar el listado');
+    }
+
+    const todos = await respuesta.json();
+    let clientes = todos;
+    let mensaje = '';
+
+    // Consultar el backend de HU03 cuando hay una busqueda
+    if (consulta !== '') {
+      const busqueda = await fetch(
+        '/api/clientes/buscar?q=' + encodeURIComponent(consulta),
+        { cache: 'no-store' }
+      );
+
+      if (!busqueda.ok) {
+        throw new Error('No se pudo realizar la búsqueda');
+      }
+
+      const resultado = await busqueda.json();
+      clientes = resultado.clientes;
+      mensaje = resultado.mensaje;
+    }
+
+    // Evitar que una respuesta anterior sobrescriba otra mas reciente
+    if (version !== versionConsulta) return;
+
     el('tabla-clientes').replaceChildren();
     clientes.forEach(agregarALista);
-    el('mensaje-vacio').hidden = clientes.length > 0;
+
+    el('contador').textContent = todos.length;
     el('tabla-contenedor').hidden = clientes.length === 0;
-    el('contador').textContent = clientes.length;
-    estado.hidden = true;
+
+    if (clientes.length === 0) {
+      el('mensaje-vacio').textContent = consulta !== ''
+        ? mensaje || 'No se encontraron resultados'
+        : 'Todavía no has registrado clientes. Pulsa «Registrar cliente» para empezar.';
+
+      el('mensaje-vacio').hidden = false;
+    }
+
   } catch {
-    estado.textContent = 'No se pudo cargar el listado. Vuelve a la vista Clientes para reintentar.';
+    if (version !== versionConsulta) return;
+
+    el('tabla-clientes').replaceChildren();
+    el('tabla-contenedor').hidden = true;
+
+    estado.textContent =
+      'No se pudo cargar el listado. Intenta nuevamente.';
+
     estado.hidden = false;
   }
+
 }
 
 
@@ -347,5 +416,92 @@ function iniciar() {
   mostrarVista();
   actualizarAvance();
 }
+
+/* ---------- HU03. Consultar detalle del cliente ---------- */
+
+let versionDetalle = 0;
+
+async function consultarDetalle(id) {
+  const version = ++versionDetalle;
+  const dialogo = el('dialogo-cliente');
+  const datos = el('datos-detalle');
+  const mensaje = el('mensaje-detalle');
+
+  datos.replaceChildren();
+  mensaje.textContent = 'Consultando cliente...';
+  mensaje.hidden = false;
+
+  if (!dialogo.open) dialogo.showModal();
+
+  try {
+    const respuesta = await fetch('/api/clientes/' + id, {
+      cache: 'no-store'
+    });
+
+    const cliente = await respuesta.json();
+
+    if (version !== versionDetalle || !dialogo.open) return;
+
+    if (!respuesta.ok) {
+      mensaje.textContent =
+        cliente.mensaje || 'No se pudo consultar el cliente';
+      return;
+    }
+
+    const campos = [
+      ['Tipo de identificación', cliente.tipoIdentificacion],
+      ['Número de identificación', cliente.numeroIdentificacion],
+      ['Nombre o razón social', cliente.nombre],
+      ['Correo electrónico', cliente.correo],
+      ['Teléfono', cliente.telefono],
+      ['Dirección', cliente.direccion],
+      ['Ciudad', cliente.ciudad]
+    ];
+
+    campos.forEach(([etiqueta, valor]) => {
+      const titulo = document.createElement('dt');
+      const contenido = document.createElement('dd');
+
+      titulo.textContent = etiqueta;
+      contenido.textContent = valor || 'Sin información';
+
+      datos.appendChild(titulo);
+      datos.appendChild(contenido);
+    });
+
+    mensaje.hidden = true;
+
+  } catch {
+    if (version !== versionDetalle || !dialogo.open) return;
+
+    mensaje.textContent =
+      'No hay conexión con el servidor.';
+  }
+}
+
+/* ---------- HU03. Eventos de busqueda y detalle ---------- */
+
+function iniciarHU03() {
+  el('formulario-busqueda').addEventListener('submit', evento => {
+    evento.preventDefault();
+    cargarClientes();
+  });
+
+  el('limpiar-busqueda').addEventListener('click', () => {
+    el('buscar-cliente').value = '';
+    cargarClientes();
+    el('buscar-cliente').focus();
+  });
+
+  el('cerrar-detalle').addEventListener('click', () => {
+    el('dialogo-cliente').close();
+  });
+
+  el('dialogo-cliente').addEventListener('close', () => {
+    versionDetalle++;
+  });
+}
+
+document.addEventListener('DOMContentLoaded', iniciarHU03);
 
 document.addEventListener('DOMContentLoaded', iniciar);

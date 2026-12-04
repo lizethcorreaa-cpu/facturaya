@@ -189,3 +189,85 @@ body {
   .tarjeta { padding: 24px 20px; }
   .tarjeta h1 { font-size: 28px; }
 }
+
+/* ==========================================================
+   FacturaYa - HU03: Consultar y buscar clientes
+   ========================================================== */
+
+.buscador-clientes {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 22px;
+}
+
+.buscador-clientes .campo {
+  flex: 1;
+  min-width: 180px;
+}
+
+.acciones-cliente {
+  white-space: nowrap;
+}
+
+.acciones-cliente .boton {
+  padding: 8px 12px;
+  font-size: 13px;
+  margin: 3px;
+}
+
+.dialogo-cliente {
+  width: min(520px, 92vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  border: none;
+  border-radius: 18px;
+  padding: 28px;
+  color: var(--texto);
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(15, 42, 74, .25);
+}
+
+.dialogo-cliente::backdrop {
+  background: rgba(15, 23, 42, .60);
+}
+
+.dialogo-cliente h2 {
+  margin: 0 0 20px;
+  font-size: 24px;
+}
+
+.detalle-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+
+.detalle-datos dt {
+  font-weight: 700;
+  color: var(--gris);
+  font-size: 14px;
+}
+
+.detalle-datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  .buscador-clientes .campo {
+    flex-basis: 100%;
+  }
+
+  .detalle-datos {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .detalle-datos dd {
+    margin-bottom: 12px;
+  }
+}
