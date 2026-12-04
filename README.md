@@ -2,6 +2,22 @@
 
 FacturaYa es una aplicación web para gestionar los datos personales y fiscales de los clientes. Usa Java y Spring Boot para la API, HTML, CSS y JavaScript para la interfaz, y un archivo JSON para conservar los registros.
 
+## Pasos realizados
+- Aplicación desplegada: http://3.147.13.102/
+- Dejamos registrado en Jira el proyecto y sus respectivas historias de usuario.
+
+- Cada integrante trabajó en una historia de usuario desde su propia rama y luego creó un Pull Request hacia main.
+
+- Al crear el PR, GitHub Actions se encarga de compilar el proyecto con Maven y levantar la aplicación.
+
+- Después ejecuta los tres planes de pruebas de JMeter, uno por cada historia de usuario, con un total de 17 casos.
+
+- Al finalizar, se genera una tabla con los resultados de cada caso, indicando el código de respuesta y si pasó o falló.
+
+- Si alguna prueba falla, el PR queda en rojo y no permite integrar los cambios hasta corregir el problema.
+
+- Cuando se realiza el merge a main, se vuelve a ejecutar el proceso y se despliega la aplicación en AWS Lightsail, donde queda disponible en el enlace que compartimos.
+
 ## HU02 — Modificar datos del cliente
 
 **Desarrollada por Yeraldin Cuervo.**
