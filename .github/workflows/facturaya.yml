@@ -55,33 +55,77 @@ jobs:
           "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" -n -t jmeter/HU02-editar.jmx \
             -l target/hu02-ci.jtl -j target/jmeter-ci.log
 
-          # Validar resultados de HU01 y HU02
+          # Ejecutar pruebas HU03 - Consultar y buscar clientes
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" -n \
+            -t jmeter/HU03-consultar.jmx \
+            -Jhost=127.0.0.1 \
+            -Jport=8082 \
+            -Jprotocol=http \
+            -l target/hu03-ci.jtl -j target/jmeter-hu03.log
+
+          # Validar resultados de las tres historias y publicar el reporte
           python3 - <<'PY'
           import csv
+          import os
           from pathlib import Path
 
           pruebas = {
-              "HU01": ("target/hu01-ci.jtl", 3),
-              "HU02": ("target/hu02-ci.jtl", 7)
+              "HU01 Registrar clientes": ("target/hu01-ci.jtl", 3),
+              "HU02 Modificar clientes": ("target/hu02-ci.jtl", 7),
+              "HU03 Consultar y buscar": ("target/hu03-ci.jtl", 7),
           }
+
+          filas = []
+          problemas = []
+          total = 0
+          fallidos = 0
 
           for historia, (archivo, esperados) in pruebas.items():
               with Path(archivo).open(newline="", encoding="utf-8") as report:
                   results = list(csv.DictReader(report))
 
-              failures = [
-                  row["label"]
-                  for row in results
-                  if row["success"] != "true"
-              ]
+              for row in results:
+                  paso = row["success"] == "true"
+                  total += 1
+                  if not paso:
+                      fallidos += 1
+                  filas.append((
+                      historia,
+                      row["label"],
+                      row["responseCode"],
+                      row["elapsed"],
+                      "Paso" if paso else "Fallo",
+                  ))
 
-              if len(results) != esperados or failures:
-                  raise SystemExit(
+              errores = [row["label"] for row in results if row["success"] != "true"]
+              if len(results) != esperados or errores:
+                  problemas.append(
                       f"{historia}: {len(results)} de {esperados} "
-                      f"casos ejecutados; errores: {failures}"
+                      f"casos ejecutados; errores: {errores}"
                   )
+              else:
+                  print(f"{historia}: {esperados} de {esperados} casos aprobados.")
 
-              print(f"{historia}: {esperados} de {esperados} casos aprobados.")
+          resumen = os.environ.get("GITHUB_STEP_SUMMARY")
+          if resumen:
+              with open(resumen, "a", encoding="utf-8") as salida:
+                  estado = (
+                      "Todas las pruebas fueron aprobadas"
+                      if not fallidos
+                      else f"{fallidos} prueba(s) fallaron"
+                  )
+                  salida.write("## Reporte de pruebas automatizadas (JMeter)\n\n")
+                  salida.write(
+                      f"**{estado}.** Ejecutadas {total}, "
+                      f"exitosas {total - fallidos}, fallidas {fallidos}.\n\n"
+                  )
+                  salida.write("| Historia | Caso de prueba | Codigo HTTP | Tiempo (ms) | Resultado |\n")
+                  salida.write("|---|---|---|---|---|\n")
+                  for fila in filas:
+                      salida.write("| " + " | ".join(fila) + " |\n")
+
+          if problemas:
+              raise SystemExit("\n".join(problemas))
 
           print("Todas las pruebas fueron aprobadas.")
           PY
